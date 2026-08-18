@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { execSync } from 'child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, writeFileSync, readFileSync, copyFileSync, readdirSync, statSync } from 'fs';
 import { join } from 'path';
 import { homedir } from 'os';
 
@@ -19,7 +19,7 @@ if (!existsSync(targetDir)) {
 const claudeMdPath = join(homedir(), '.claude', 'CLAUDE.md');
 let claudeMdContent = '';
 if (existsSync(claudeMdPath)) {
-  claudeMdContent = require('fs').readFileSync(claudeMdPath, 'utf8');
+  claudeMdContent = readFileSync(claudeMdPath, 'utf8');
 }
 
 const cnstackSection = `
@@ -49,11 +49,26 @@ if (!claudeMdContent.includes('cnstack')) {
   console.log('ℹ️  CLAUDE.md 已包含 cnstack 配置，跳过');
 }
 
-// Copy skills to target
+// Copy skills to target using pure Node.js (no execSync needed)
 const skillsSrc = join(projectRoot, 'skills');
 const skillsDst = join(targetDir, 'skills');
 if (existsSync(skillsSrc)) {
-  execSync(`cp -r ${skillsSrc}/* ${targetDir}/ 2>/dev/null || true`, { stdio: 'inherit' });
+  mkdirSync(skillsDst, { recursive: true });
+  const dirs = readdirSync(skillsSrc);
+  for (const dir of dirs) {
+    const srcDir = join(skillsSrc, dir);
+    const dstDir = join(skillsDst, dir);
+    mkdirSync(dstDir, { recursive: true });
+    const files = readdirSync(srcDir);
+    for (const file of files) {
+      const srcFile = join(srcDir, file);
+      const dstFile = join(dstDir, file);
+      if (statSync(srcFile).isFile()) {
+        copyFileSync(srcFile, dstFile);
+      }
+    }
+  }
+  console.log(`📦 已安装 ${dirs.length} 个技能到 ${skillsDst}`);
 }
 
 console.log('\n🎉 cnstack 安装完成！');
