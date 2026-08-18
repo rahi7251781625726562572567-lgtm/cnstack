@@ -1,0 +1,15 @@
+{
+  "name": "cnstack",
+  "version": "0.1.0",
+  "description": "中文开发者 AI 编程助手 - Claude Code 技能集",
+  "type": "module",
+  "bin": {
+    "cnstack": "./bin/cnstack.js"
+  },
+  "scripts": {
+    "setup": "node bin/setup.js",
+    "check": "node bin/cnstack.js check"
+  },
+  "keywords": ["claude-code", "ai", "skills", "chinese", "developer"],
+  "license": "MIT"
+}
