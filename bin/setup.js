@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { execSync } from 'child_process';
-import { existsSync, mkdirSync, writeFileSync, readFileSync, copyFileSync, readdirSync, statSync } from 'fs';
+import { existsSync, mkdirSync, writeFileSync, readFileSync, copyFileSync, readdirSync, statSync, rmdirSync, unlinkSync } from 'fs';
 import { join } from 'path';
 import { homedir } from 'os';
 
@@ -9,6 +9,38 @@ const projectRoot = process.cwd();
 
 console.log('🚀 cnstack 安装中...');
 console.log(`📁 安装到: ${targetDir}\n`);
+
+// Clean up any stale directories (e.g. office-hours-v2 from previous runs)
+const skillsSrcPath = join(projectRoot, 'skills');
+if (existsSync(skillsSrcPath)) {
+  const validDirs = readdirSync(skillsSrcPath);
+  if (existsSync(targetDir)) {
+    const installedSkills = join(targetDir, 'skills');
+    if (existsSync(installedSkills)) {
+      const installedDirs = readdirSync(installedSkills);
+      for (const dir of installedDirs) {
+        if (!validDirs.includes(dir)) {
+          const dirPath = join(installedSkills, dir);
+          if (statSync(dirPath).isDirectory()) {
+            const rimraf = (p) => {
+              if (existsSync(p)) {
+                const stats = statSync(p);
+                if (stats.isDirectory()) {
+                  for (const file of readdirSync(p)) rimraf(join(p, file));
+                  rmdirSync(p);
+                } else {
+                  unlinkSync(p);
+                }
+              }
+            };
+            rimraf(dirPath);
+            console.log(`🗑️  已清理残留目录: ${dir}`);
+          }
+        }
+      }
+    }
+  }
+}
 
 // Ensure target directory exists
 if (!existsSync(targetDir)) {
